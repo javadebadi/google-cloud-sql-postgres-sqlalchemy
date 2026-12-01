@@ -6,6 +6,7 @@ from pg8000.dbapi import Connection as PG8000Connection
 from sqlalchemy import URL, Engine, create_engine
 
 from .cloud_sql_proxy import is_valid_cloud_sql_instance_name
+from .fast_datetime import enable_fast_datetime_parsing
 
 
 def create_sqlalchemy_url(
@@ -48,6 +49,7 @@ def create_postgres_engine(
     max_overflow: int = 10,
     pool_timeout: int = 30,
     pool_recycle: int = 3600,
+    fast_datetime_parsing: bool = True,
 ) -> Engine:
     """Create a Postgres SQLAlchemy engine instance.
 
@@ -63,6 +65,9 @@ def create_postgres_engine(
         max_overflow: Max number of connections beyond pool_size (default: 10)
         pool_timeout: Seconds to wait for connection from pool (default: 30)
         pool_recycle: Seconds after which to recycle connections (default: 3600)
+        fast_datetime_parsing: Parse dates and timestamps with
+            ``fromisoformat`` instead of pg8000's slower ``strptime``; same
+            values, see :mod:`.fast_datetime` (default: True)
 
     Returns:
         SQLAlchemy Engine instance
@@ -74,13 +79,16 @@ def create_postgres_engine(
         host=host,
         database=database,
     )
-    return create_engine(
+    engine = create_engine(
         url_object,
         pool_size=pool_size,
         max_overflow=max_overflow,
         pool_timeout=pool_timeout,
         pool_recycle=pool_recycle,
     )
+    if fast_datetime_parsing:
+        enable_fast_datetime_parsing(engine)
+    return engine
 
 
 def create_postgres_engine_in_cloud_sql(
@@ -92,6 +100,7 @@ def create_postgres_engine_in_cloud_sql(
     max_overflow: int = 10,
     pool_timeout: int = 30,
     pool_recycle: int = 3600,
+    fast_datetime_parsing: bool = True,
 ) -> Engine:
     """Create a Postgres SQLAlchemy engine instance for Cloud SQL.
 
@@ -107,6 +116,9 @@ def create_postgres_engine_in_cloud_sql(
         max_overflow: Max number of connections beyond pool_size (default: 10)
         pool_timeout: Seconds to wait for connection from pool (default: 30)
         pool_recycle: Seconds after which to recycle connections (default: 3600)
+        fast_datetime_parsing: Parse dates and timestamps with
+            ``fromisoformat`` instead of pg8000's slower ``strptime``; same
+            values, see :mod:`.fast_datetime` (default: True)
 
     Returns:
         SQLAlchemy Engine instance configured for Cloud SQL
@@ -150,6 +162,8 @@ def create_postgres_engine_in_cloud_sql(
         pool_timeout=pool_timeout,
         pool_recycle=pool_recycle,
     )
+    if fast_datetime_parsing:
+        enable_fast_datetime_parsing(engine)
     return engine
 
 
@@ -163,6 +177,7 @@ def create_database_engine(
     max_overflow: int = 10,
     pool_timeout: int = 30,
     pool_recycle: int = 3600,
+    fast_datetime_parsing: bool = True,
 ) -> Engine:
     """Create a SQLAlchemy engine for Postgres.
 
@@ -181,6 +196,9 @@ def create_database_engine(
         max_overflow: Max number of connections beyond pool_size (default: 10)
         pool_timeout: Seconds to wait for connection from pool (default: 30)
         pool_recycle: Seconds after which to recycle connections (default: 3600)
+        fast_datetime_parsing: Parse dates and timestamps with
+            ``fromisoformat`` instead of pg8000's slower ``strptime``; same
+            values, see :mod:`.fast_datetime` (default: True)
 
     Returns:
         SQLAlchemy Engine instance
@@ -196,6 +214,7 @@ def create_database_engine(
             max_overflow=max_overflow,
             pool_timeout=pool_timeout,
             pool_recycle=pool_recycle,
+            fast_datetime_parsing=fast_datetime_parsing,
         )
     else:
         return create_postgres_engine(
@@ -207,4 +226,5 @@ def create_database_engine(
             max_overflow=max_overflow,
             pool_timeout=pool_timeout,
             pool_recycle=pool_recycle,
+            fast_datetime_parsing=fast_datetime_parsing,
         )

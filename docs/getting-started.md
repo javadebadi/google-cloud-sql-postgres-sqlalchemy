@@ -68,6 +68,10 @@ engine = create_postgres_engine(
 )
 ```
 
+## Fast Date and Timestamp Parsing
+
+On Python 3.11+, every engine these functions create parses `date`, `timestamp` and `timestamptz` values with `fromisoformat` instead of pg8000's much slower `strptime`, returning exactly the same values. Turn it off with `fast_datetime_parsing=False`; see [Fast Date and Timestamp Parsing](api/fast_datetime.md).
+
 ## Next Steps
 
 - See the [API Reference](api/create_engine.md) for detailed documentation

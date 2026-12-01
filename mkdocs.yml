@@ -65,5 +65,6 @@ nav:
   - API Reference:
       - Engine Creation: api/create_engine.md
       - Cloud SQL Proxy: api/cloud_sql_proxy.md
+      - Fast Date and Timestamp Parsing: api/fast_datetime.md
   - Examples: examples.md
   - Contributing: contributing.md

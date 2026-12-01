@@ -456,3 +456,60 @@ def test_create_database_engine_integration_without_cloud_sql() -> None:
         row = result.fetchone()
         assert row is not None
         assert row[0] == config["database"]
+
+
+@patch(
+    "google_cloud_sql_postgres_sqlalchemy.create_engine.enable_fast_datetime_parsing",
+)
+def test_create_postgres_engine_parses_datetimes_fast_by_default(
+    mock_enable: Mock,
+) -> None:
+    """The fast date and timestamp parsers are on unless turned off."""
+    engine = create_postgres_engine("user", "pass", "localhost", "db")
+    mock_enable.assert_called_once_with(engine)
+
+    mock_enable.reset_mock()
+    create_postgres_engine(
+        "user",
+        "pass",
+        "localhost",
+        "db",
+        fast_datetime_parsing=False,
+    )
+    mock_enable.assert_not_called()
+
+
+@patch(
+    "google_cloud_sql_postgres_sqlalchemy.create_engine.enable_fast_datetime_parsing",
+)
+@patch("google_cloud_sql_postgres_sqlalchemy.create_engine.Connector")
+def test_create_database_engine_passes_fast_datetime_parsing_through(
+    mock_connector_class: Mock,
+    mock_enable: Mock,
+) -> None:
+    """Both routes honour fast_datetime_parsing."""
+    create_database_engine(
+        "user",
+        "pass",
+        "my-project:us-central1:my-instance",
+        "db",
+        google_cloud_project_id="my-project",
+        fast_datetime_parsing=False,
+    )
+    create_database_engine(
+        "user",
+        "pass",
+        "localhost",
+        "db",
+        fast_datetime_parsing=False,
+    )
+    mock_enable.assert_not_called()
+
+    create_database_engine(
+        "user",
+        "pass",
+        "my-project:us-central1:my-instance",
+        "db",
+        google_cloud_project_id="my-project",
+    )
+    assert mock_enable.call_count == 1
